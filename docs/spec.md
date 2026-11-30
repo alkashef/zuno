@@ -18,6 +18,7 @@ chosen time across all places.
 **In scope.**
 - A single self-contained HTML file (HTML, CSS and JavaScript in one file).
 - Settings for the set of places and the working hours.
+- A setting for 12-hour or 24-hour time (SET-020).
 - A fixed list of cities to choose places from, custom places (a person, or a city that is not in the list),
   and a set of default places (SET-013, SET-014, SET-018).
 - Live local time with daylight saving (DST) rules.
@@ -40,10 +41,14 @@ chosen time across all places.
 - A version, shown in the settings panel (VER-001).
 - An icon for the browser tab: a black Z on a solid cyan background (ICN-001).
 - A pin button on each place's card that shows and changes the first place (PIN-001 to PIN-005).
+- A notice above the header that tells the user what is new in the latest release (REL-001 to REL-005).
 
 **Exclusions.**
 - Phones and small screens (NFR-002).
 - Working hours per place (SET-005 is one global setting).
+- A time format per place (SET-020 is one global setting).
+- Telling the user of an old downloaded copy that a newer release exists.
+- The release notes of earlier releases.
 - Observances that are not days off, such as Valentine's Day.
 - Separate day and night colouring in the picker (PCK-003).
 - Non-colour cues for colour-blind users (LEG-001, accepted risk).
@@ -93,6 +98,10 @@ chosen time across all places.
 - **Selected day**: the date chosen in the day selector. The picker window starts at its midnight in the first
   place (PCK-006). The marker's date can be one day later when the marker is on the next day's hours.
 - **Hijri date**: the date in the Islamic lunar calendar.
+- **Release**: the changes that one release note announces. A new build (VER-001) with the same release note is not a
+  new release.
+- **Release note**: a one-line summary and a list of changes, built into the page (REL-001).
+- **Release notice**: the line above the header that shows the release note (REL-002).
 
 ## 3. User scenarios
 
@@ -110,6 +119,10 @@ chosen time across all places.
   Alternate: the user marks a personal vacation in a place's row and reads which of its days are working days.
   Observable result: the user knows which days are working days in each place.
   Source: user statement (2026-11-16). Status: confirmed by the user (2026-11-18, dialog).
+- **SCN-003 — Learn what changed.** Actor: a team member. Goal: know what the latest release adds. Trigger: the user
+  opens the page after a release. Main path: the user reads the release notice, opens the list of changes if they want
+  it, and closes the notice. Observable result: the user knows what changed, and the closed notice does not return.
+  Source: user request (2026-11-30). Status: confirmed by the user (2026-11-30, dialog).
 
 ## 4. Functional requirements
 
@@ -146,7 +159,7 @@ chosen time across all places.
 | HIJ-004 | Where the Hijri calendar is on, the system shall provide an information button beside the Hijri month band that shows a note that Hijri dates are calculated and may differ from official announcements. | Should | Confirmed | Avoids false confidence around Ramadan and Eid. | Agent inference; changed by user decision (2026-11-17) | SCN-002 | |
 | LEG-001 | The system shall show a legend that names each colour used for weekends, public holidays, vacations, working hours, non-working hours and days off. | Must | Confirmed | User decision (2026-11-16, option 2): colour plus legend, no other non-colour cue. | User decision; vacations added by user decision (2026-11-23, dialog) | SCN-001, SCN-002 | |
 | DSP-001 | The system shall show every Gregorian date in the format dd-mmm-yy (for example 16-Nov-26), except in the version (VER-001). | Must | Confirmed | User decision (2026-11-16). | User statement; exception by user decision (2026-11-18, dialog) | SCN-001, SCN-002 | EX-005 |
-| DSP-002 | The system shall show every time of day in 12-hour format with an uppercase AM or PM suffix, a space before the suffix, and no leading zero (for example 9:25 AM). | Must | Confirmed | User decision (2026-11-16); corrected from "9:25am" to "9:25 AM". | User statement | SCN-001 | EX-006 |
+| DSP-002 | While the time-format setting (SET-020) is 12-hour, the system shall show every time of day in 12-hour format with an uppercase AM or PM suffix, a space before the suffix, and no leading zero (for example 9:25 AM), except in the version (VER-001). | Must | Confirmed | User decision (2026-11-16); corrected from "9:25am" to "9:25 AM". | User statement; changed by user decision (2026-11-30, dialog) | SCN-001, SCN-002 | EX-006, EX-041 |
 | DSP-003 | The system shall show every Hijri date as the two-digit day, the full month name and the four-digit year, separated by hyphens (for example 06-Jumada II-1448), except in a month-grid cell, which shows the two-digit day, with the month name and year in the band above the grid. | Must | Confirmed | User decision (2026-11-17). | User statement; changed by user decision (2026-11-17, dialog) | SCN-002 | EX-010 |
 | REF-001 | When the user presses the refresh button, the system shall recompute all local times and fetch the public-holiday data again. | Must | Confirmed | User request ("gets updated (refresh button)"). | User request | SCN-001, SCN-002 | |
 | REF-002 | If the holiday service cannot be reached, then the system shall keep showing times and any holidays already loaded, and tell the user which countries have no holiday data. | Must | Confirmed | The page should still be useful offline. | Agent inference; confirmed by the user (2026-11-18, dialog) | SCN-002 | |
@@ -214,6 +227,13 @@ chosen time across all places.
 | PIN-003 | When the user presses the pin button of a place that is not the first place, the system shall move that place to the first position of the list, keep the order of the other places, reorder the place's rows in both views as SET-008 does, and save the order as SET-004 does. | Must | Confirmed | One press chooses the reference of the picker. | User decision (2026-11-25, dialog: the pin marks and changes the reference; the place moves to the top and the others keep their order) | SCN-001 | EX-039 |
 | PIN-004 | When the user presses the pin button of the first place, the system shall change nothing. | Must | Confirmed | The picker always needs a reference while there is a place. | Agent inference, approved by the user (2026-11-25, chat) | SCN-001 | EX-039 |
 | PIN-005 | The system shall mark the first place in the picker and in the settings only by its pin button: its card has no background colour that the cards of the other places lack. | Must | Confirmed | The user asked for the pin instead of the different background colour. | User request (2026-11-25, "instead of the different bg color") | SCN-001 | EX-038 |
+| SET-020 | The system shall provide a time-format setting with the choices 12-hour and 24-hour, with 12-hour as the default. | Must | Confirmed | Each user reads times in the system they are used to (agent inference, approved by the user 2026-11-30). | User request (2026-11-30, "settings to have 24h and 12h systems and the app follows"); default by user decision (2026-11-30, dialog) | SCN-001, SCN-002 | EX-041 |
+| DSP-005 | While the time-format setting (SET-020) is 24-hour, the system shall show every time of day as a two-digit hour from 00 to 23, a colon and a two-digit minute, with no AM or PM (for example 09:25), except in the version (VER-001). | Must | Confirmed | Each user reads times in the system they are used to (agent inference, approved by the user 2026-11-30). | User request (2026-11-30); format by user decision (2026-11-30, dialog) | SCN-001, SCN-002 | EX-040, EX-041 |
+| REL-001 | The system shall carry, built into the page, one release note, that of its latest release, made of a one-line summary and a list of changes. | Must | Confirmed | Users learn about new features without reading the repository (agent inference, approved by the user 2026-11-30). | User request (2026-11-30, "add a notification at the top telling the user about what's in the new release"); latest release only and no network request by user decisions (2026-11-30, dialogs) | SCN-003 | EX-042 |
+| REL-002 | While the browser holds no record that the user closed the notice of the latest release, the system shall show, above the header, one line with "New in this release:" and the summary, a "See what's new" button and a close button. | Must | Confirmed | No user misses a release, and the line takes little room (agent inference, approved by the user 2026-11-30). | User decisions (2026-11-30: the one-line layout on the canvas; shown on a first visit too) | SCN-003 | EX-042, EX-043 |
+| REL-003 | When the user presses "See what's new", the system shall show the list of changes under the line and name the button "Hide". | Must | Confirmed | The details are one press away (agent inference, approved by the user 2026-11-30). | The one-line layout on the canvas, chosen by the user (2026-11-30) | SCN-003 | EX-042 |
+| REL-004 | When the user presses "Hide", the system shall hide the list and name the button "See what's new". | Must | Confirmed | The user takes back the room the list used (agent inference, approved by the user 2026-11-30). | The one-line layout on the canvas, chosen by the user (2026-11-30) | SCN-003 | EX-042 |
+| REL-005 | When the user presses the close button of the notice, the system shall remove the notice and save in the browser that the user closed the notice of that release. | Must | Confirmed | A user who has seen the news is not told again (agent inference, approved by the user 2026-11-30). | User decision (2026-11-30, dialog: it stays until the user closes it) | SCN-003 | EX-043 |
 
 ## 5. Non-functional requirements
 
@@ -235,7 +255,7 @@ No load-time limit is set. A page of this size has no stated performance need; a
 | EX-002 | CAL-002 | Saudi Arabia place, November 2026. | Friday 2026-11-20 and Saturday 2026-11-21 are marked weekend. Sunday 2026-11-22 is not. | User (2026-11-17) |
 | EX-003 | PCK-001, PCK-002 | Marker at 2026-11-16 15:00 in London. Places: London, New York, Tokyo. | London 15:00 on 11-16. New York 10:00 on 11-16. Tokyo 00:00 on 11-17. | User (2026-11-17) |
 | EX-005 | DSP-001 | Gregorian date 2026-11-16. | Shown as 16-Nov-26. | User (2026-11-17) |
-| EX-006 | DSP-002 | Time 09:25 and time 15:00 (24-hour). | Shown as 9:25 AM and 3:00 PM. | User (2026-11-17) |
+| EX-006 | DSP-002 | The time-format setting is 12-hour. Time 09:25 and time 15:00 (24-hour). | Shown as 9:25 AM and 3:00 PM. | User (2026-11-17); changed 2026-11-30 (dialog) |
 | EX-007 | CAL-007 | A place whose weekend is Saturday and Sunday, and a public holiday on a Saturday. | The Saturday cell shows both the weekend colour and the holiday colour, split diagonally. | User (2026-11-17) |
 | EX-008 | PCK-003, SET-005 | Default working hours (9:00 AM to 5:00 PM). Place with a Monday marker at 2:00 PM local. | The marker sits in the working-hours colour. At 7:00 PM local on the same row it sits in the non-working colour. | User (2026-11-17) |
 | EX-009 | PCK-005 | Saudi Arabia place, marker at 2:00 PM local on Friday 2026-11-20. | The row at the marker shows the third (day-off) colour, not the working-hours colour. | User (2026-11-17) |
@@ -270,6 +290,10 @@ No load-time limit is set. A page of this size has no stated performance need; a
 | EX-032 | HOL-011, HOL-017, HOL-018 | Browser B holds the places Sara and London. It imports a file of four rows: the holiday Diwali (India), two vacations of Sara, and one vacation of a place named Omar. | The dialog says that 3 of 4 rows can be imported and that the place Omar is missing. If the user chooses Add, the holiday and Sara's two vacations are added, and no place is added. If the user chooses Cancel, nothing changes. | User (2026-11-23, chat) |
 | EX-033 | PCK-002, PCK-010, PCK-011 | London and New York places. The marker is at 10:45 AM on 24-Nov-26 in London. Then the user drags the marker to the right end of the picker window. | London's row shows its name at the left end and "10:45 AM 24-Nov-26" over its hour slots beside the marker, with the slot colours visible through the label's background. New York's label reads "5:45 AM 24-Nov-26". At the right end both names are still at the left end of their rows, and each label is still inside its row. | User (2026-11-23, chat) |
 | EX-034 | HOL-020, HOL-021, HOL-022, HOL-023 | The user added the holiday Y ("Test day", India, 2026-11-10) by hand. File A is imported: the holidays X ("Diwali", India, 2026-11-08) and Z ("Founders Day", India, 2026-11-12) and two vacations of Sara, V1 and V2. Then file B is imported: X again and one vacation of Sara, V3. | The list shows A (2 holidays, 2 vacations) and B (1 holiday, 1 vacation). Deleting A: the dialog says that 3 entries go (Z, V1 and V2) and that 1 stays (X, which B also lists). After Delete the list holds only B, and X, Y and V3 remain. Deleting B afterwards removes X and V3; Y remains. After a reload the list is the same. | User (2026-11-23, chat) |
+| EX-040 | DSP-005 | The time-format setting is 24-hour. 9:25 in the morning, 3:00 in the afternoon and midnight. | Shown as 09:25, 15:00 and 00:00. | User (2026-11-30, dialog) |
+| EX-041 | SET-020, DSP-005, DSP-002, SET-004 | No settings are saved in the browser. The default places, the picker at 24 slots, and the current time is 9:25 AM on 24-Nov-26 in Tokyo. The user opens the settings and chooses 24-hour. Then the page is reloaded. Then the user chooses 12-hour. | At first the setting is 12-hour. After choosing 24-hour, without a reload: the map and the picker read 09:25 for Tokyo and 02:25 for Cairo; the hour axis reads 00:00, 06:00, 12:00, 18:00 and 00:00; the working-hours lists show 09:00 and 17:00; no time shows AM or PM. After the reload the setting is still 24-hour. After choosing 12-hour, Tokyo reads 9:25 AM. | User (2026-11-30, dialog) |
+| EX-042 | REL-001, REL-002, REL-003, REL-004 | No settings are saved in the browser. The release note has the summary "12-hour or 24-hour time" and the changes "Choose 12-hour or 24-hour time in Settings." and "Pin a place to make it first." The page opens. The user presses "See what's new", then "Hide". | First, one line above the header reads "New in this release: 12-hour or 24-hour time", with "See what's new" and a close button, and no list. Then the two changes show under the line and the button reads "Hide". Then the list is gone, the line stays and the button reads "See what's new". | User (2026-11-30, dialog) |
+| EX-043 | REL-002, REL-005 | The page of EX-042. The user opens the list and reloads. Then the user closes the notice and reloads. Then the user opens a later build with the same release note, and then a build whose release note has the summary "Now button". | After the first reload the line shows with the list hidden. After the close there is no notice, also after the reload and in the later build with the same release note. The last build shows "New in this release: Now button", and its list holds only that release's changes. | User (2026-11-30, dialog) |
 
 ## 7. Assumptions and open questions
 
@@ -313,6 +337,8 @@ missing (HOL-004).
 | Imported files (HOL-020 to HOL-023) | User decision (2026-11-23, dialog): deleting a file undoes what only it added. Assumptions approved the same day with the design: an entry that two files list stays until both are deleted; an entry the user typed is never removed by a deletion; a file with no importable row makes no list entry; the same file imported twice makes two entries. | A user who expects a deletion to remove a shared entry sees it stay. | User | Revisit if the sharing rule confuses. |
 | The tab icon (ICN-001) | Agent inference, approved by the user on 2026-11-25: the icon is the same in the light and the dark theme, because a solid background does not depend on the theme; it is part of the one file (PKG-001) and makes no network request (NFR-001). The design chooses the font, the size of the Z and the shape of the corners. | A browser that draws the icon on a dark tab strip may show a bright square; the user can ask for a theme-aware icon. | User | Revisit if the icon clashes with a theme. |
 | The pin button (PIN-001 to PIN-005) | Agent inference, approved by the user on 2026-11-25: "main menu" means the picker's place cards, so the month grid and the map are unchanged; the first place cannot be unpinned, because the picker always needs a reference; the arrows in the settings (SET-008) stay as a second way to change the order. | A user who expects a pin on the month grid's rows, or an unpin, does not find one. | User | Revisit if the month grid needs a pin. |
+| Time format (SET-020, DSP-002, DSP-005) | Assumptions approved by the user on 2026-11-30: one setting covers the whole page, including the "Updated" time and the times of the imported files; a change shows at once, without a reload; settings saved before this change keep their values and use 12-hour; SET-004 covers saving the choice. | A user who wants another format for one place, or for one view, cannot have it. | User | Revisit if a user needs a format per place. |
+| Release notice (REL-001 to REL-005) | User decisions 2026-11-30 (dialogs): the notice tells what is new in the version in use, so it needs no network request (NFR-001); it stays until the user closes it; it shows in every browser, a first visit included; it lists the latest release only. Assumptions approved the same day: a new release means a new release note, not a new build; a closed notice cannot be opened again; each browser, installed app and downloaded copy remembers its own closing; the agent writes the note with each change that users can see, and the user approves its text. | A user of an old downloaded copy never learns of a newer release; a notice closed by mistake is gone; a change built without a new note is never announced. | User | Settle in `/write-design` where the note lives and which rule keeps it current. Revisit if users miss releases. |
 
 ## 8. Review and approval
 
@@ -390,6 +416,20 @@ different background colour), the new glossary entry "Pin button", the new line 
 examples EX-038 and EX-039 and one new assumption in section 7. No existing requirement changed. The design needs
 the pin in place of the reference background; the tests `ui_pck_006_first_place_is_reference` and the colour check
 in `tests/e2e/ui/canvas-layout.test.js` assert the different background and need to change with it.
+
+Changes approved by the user on 2026-11-30, in a dialog, after deciding two points one at a time (12-hour is the
+default, and the 24-hour format writes a two-digit hour) and after seeing the proposed boards on the canvas: new
+requirements SET-020 and DSP-005 (a 12-hour or 24-hour setting that the whole page follows), changed requirement
+DSP-002 (it applies while the setting is 12-hour, and excepts the version), the new line in the scope and the new
+exclusion (section 1), EX-006 changed, new examples EX-040 and EX-041 and one new item in section 7. The design needs
+a decision on the new setting.
+
+Changes approved by the user on 2026-11-30, in a dialog, after choosing the one-line layout on the canvas and deciding
+four points one at a time (the notice tells what is new in the version in use, stays until closed, shows on a first
+visit, and lists the latest release only): new requirements REL-001 to REL-005 (the release notice), the new scenario
+SCN-003, the new glossary entries "Release", "Release note" and "Release notice", the new line in the scope and two
+exclusions (section 1), the new examples EX-042 and EX-043 and one new item in section 7. No existing requirement
+changed. The design needs a decision on where the release note lives and how the closing is saved.
 
 ## 9. City list
 

@@ -179,6 +179,7 @@ End every task that changes files with this report, one line per item:
   | Behavior or a requirement | `docs/spec.md`, with the user's approval |
   | Architecture, data model, settings, directory layout, rules, thresholds | `docs/design.md` |
   | Setup, how to run, user-visible changes | `README.md` |
+  | A new or changed feature that users see (not a bug fix) | The release note (`data/release-note.js`): a new `id`, with the text the plan states and the user approved. |
   | A library added or removed | `requirements.txt`, in the same change as the import |
   | New generated files, caches, secrets | `.gitignore` |
 
