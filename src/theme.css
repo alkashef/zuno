@@ -34,6 +34,7 @@
   --color-hijri: light-dark(#c0267c, #c7aeff);
   --color-hijri-on-tint: light-dark(#8f1a5b, #2b1464);
   --color-menu-hover: light-dark(#dff3f3, #161b2a);
+  --color-notice: light-dark(#dff3f3, #161b2a);
   --color-marker: var(--color-text);
   --color-icon-background: #00bcd4;
   --color-icon-letter: #000;

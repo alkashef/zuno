@@ -59,6 +59,44 @@
     </header>
     <main class="page" data-role="page"></main>
 
+    <template id="release-notice-template">
+      <section
+        class="release-notice"
+        data-role="release-notice"
+        aria-label="What's new in this release"
+      >
+        <div class="release-notice-line">
+          <p class="release-notice-text">
+            <span class="release-notice-lead">New in this release:</span>
+            <span data-role="release-summary"></span>
+          </p>
+          <button
+            type="button"
+            class="button"
+            data-role="release-toggle"
+            aria-expanded="false"
+            aria-controls="release-notice-list"
+          ></button>
+          <button
+            type="button"
+            class="button button-icon"
+            data-role="release-close"
+            aria-label="Dismiss the release notice"
+          >
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
+        <ul
+          class="release-notice-list"
+          id="release-notice-list"
+          data-role="release-list"
+          hidden
+        ></ul>
+      </section>
+    </template>
+
     <template id="legend-month-template">
       <ul class="legend-list">
         <li class="legend-item">

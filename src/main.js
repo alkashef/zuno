@@ -41,6 +41,7 @@ import { createPicker } from "./views/picker.js";
 import { createPickerHover } from "./views/picker-hover.js";
 import { createPickerResize } from "./views/picker-resize.js";
 import * as pinButtons from "./views/pin-button.js";
+import { createReleaseNotice } from "./views/release-notice.js";
 import { createCustomPlaceForm } from "./views/settings-custom-place.js";
 import { createFileSection } from "./views/settings-file.js";
 import { createImportDialog } from "./views/import-dialog.js";
@@ -108,6 +109,7 @@ const importDialog = createImportDialog(document, {
 });
 const views = [
   createTheme(document),
+  createReleaseNotice(document, { dispatch: controller.dispatch }),
   createHeader(document),
   createEmptyPage(document),
   createNotices(document, { dispatch: controller.dispatch, placeName, countryName }),

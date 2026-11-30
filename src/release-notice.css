@@ -1,0 +1,38 @@
+/**
+ * The release notice above the header (REL-002 to REL-005, DEC-041): the one line with the summary,
+ * its "See what's new" and close buttons, and the list of changes under it. It does not style the
+ * buttons themselves (base.css does) and holds no colour or size value of its own (theme.css does).
+ */
+.release-notice {
+  padding: var(--space-2) var(--space-page);
+  border-bottom: var(--line-width) solid var(--color-line-card);
+  background: var(--color-notice);
+}
+
+.release-notice-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-control);
+}
+
+.release-notice-text {
+  min-width: 0;
+  margin-right: auto;
+  font-size: var(--font-size-body);
+}
+
+.release-notice-lead {
+  font-weight: var(--font-weight-strong);
+}
+
+.release-notice-list {
+  margin: var(--space-2) 0 var(--space-1);
+  padding-left: var(--space-4);
+  font-size: var(--font-size-body);
+  list-style: disc;
+}
+
+.release-notice-list li + li {
+  margin-top: var(--space-1);
+}

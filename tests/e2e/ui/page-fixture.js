@@ -5,7 +5,7 @@
  * starts a browser, and opens the file with a fixed clock and a faked holiday service (DEC-011).
  * It never touches the real network, the real clock or a real user profile.
  */
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,6 +14,7 @@ import { chromium, firefox, webkit } from "playwright";
 
 import { buildPage } from "../../../scripts/build.mjs";
 import { config } from "../../../src/config.js";
+import { currentReleaseNote } from "../../../src/domain/release-note.js";
 import { serviceRecord } from "../../unit/holiday-fixtures.js";
 
 /** @typedef {import("playwright").Browser} Browser */
@@ -27,6 +28,19 @@ export const startInstant = new Date("2026-11-16T09:25:00Z");
  * @typedef {object} PageBuild
  * @property {string} url `file:` URL of the built page.
  * @property {() => Promise<void>} remove Deletes the scratch folder.
+ */
+
+/**
+ * @typedef {object} InventedNote An invented release note (DEC-041).
+ * @property {string} id
+ * @property {string} summary
+ * @property {string[]} changes
+ */
+
+/**
+ * @typedef {PageBuild & { rebuild: (note: InventedNote) => Promise<void> }} NotedBuild
+ * @property {(note: InventedNote) => Promise<void>} rebuild Builds the page again, to the same
+ *   file, with another invented note.
  */
 
 /** @returns {Promise<PageBuild>} The page built into a new scratch folder. */
@@ -44,6 +58,39 @@ export async function buildToScratch() {
   return {
     url: pathToFileURL(outFile).href,
     remove: () => rm(scratch, { recursive: true }),
+  };
+}
+
+/**
+ * Builds the page from a scratch copy of `src/` and `data/` whose release note is invented, so a
+ * test can show the notice of any note without touching the committed one (EX-042, EX-043).
+ * @param {InventedNote} note The first note.
+ * @returns {Promise<NotedBuild>} The build; `rebuild` writes the same file again with another note.
+ */
+export async function buildWithNote(note) {
+  const scratch = await mkdtemp(path.join(tmpdir(), "zuno-ui-note-"));
+  const root = path.resolve(import.meta.dirname, "../../..");
+  await cp(path.join(root, "src"), path.join(scratch, "src"), { recursive: true });
+  await cp(path.join(root, "data"), path.join(scratch, "data"), { recursive: true });
+  const outFile = path.join(scratch, "zuno.html");
+  /** @param {InventedNote} next */
+  const rebuild = async (next) => {
+    const source = `export const releaseNote = ${JSON.stringify(next)};
+`;
+    await writeFile(path.join(scratch, "data", "release-note.js"), source);
+    await buildPage({
+      srcDir: path.join(scratch, "src"),
+      outFile,
+      holidayServiceBaseUrl: config.holidayServiceBaseUrl,
+      mapOutlineFile: path.join(scratch, "data", "map-outline.svg"),
+      builtAt: new Date(Date.UTC(2026, 10, 18, 14, 32)),
+    });
+  };
+  await rebuild(note);
+  return {
+    url: pathToFileURL(outFile).href,
+    remove: () => rm(scratch, { recursive: true }),
+    rebuild,
   };
 }
 
@@ -70,6 +117,9 @@ export function launchBrowser(name = "chromium") {
  *   The added and hidden holidays already saved in the browser, if any; written like `saved`.
  * @property {string[]} [failingCountries] Country codes whose holiday requests fail (no answer).
  * @property {string} [locale] The browser's language; `en-US` by default.
+ * @property {boolean} [showNotice] Whether the release notice shows; false by default, so that the
+ *   page shows none: the record of a closed notice is there while the page starts and gone once it
+ *   has read it, so a test that lists the saved records finds only what the page saved (REL-005).
  */
 
 /**
@@ -78,6 +128,25 @@ export function launchBrowser(name = "chromium") {
  * @property {string[]} holidayRequests The `CC-YYYY` of every holiday request, in order.
  * @property {string[]} requestUrls The URL of every request the page makes, in order (NFR-001).
  */
+
+/**
+ * Makes the browser hold a record that the user closed the committed release note while each page
+ * starts, and removes it when the page has read it (the page reads it on `open`, before
+ * `DOMContentLoaded`).
+ * @param {import("playwright").BrowserContext} context
+ * @returns {Promise<void>}
+ */
+async function closeNoticeAtStart(context) {
+  const record = {
+    key: config.releaseStorageKey,
+    value: JSON.stringify({ version: 1, closedId: currentReleaseNote().id }),
+  };
+  await context.addInitScript(({ key, value }) => {
+    if (localStorage.getItem(key) !== null) return;
+    localStorage.setItem(key, value);
+    globalThis.addEventListener("DOMContentLoaded", () => localStorage.removeItem(key));
+  }, record);
+}
 
 /**
  * Opens the built page in a new browser context. Every holiday request is answered with one
@@ -96,9 +165,11 @@ export async function openPage(
     savedHolidays = null,
     failingCountries = [],
     locale = "en-US",
+    showNotice = false,
   } = {},
 ) {
   const context = await browser.newContext({ colorScheme, timezoneId: "UTC", locale });
+  if (!showNotice) await closeNoticeAtStart(context);
   if (saved !== null) {
     const record = { key: config.storageKey, value: JSON.stringify(saved) };
     await context.addInitScript(({ key, value }) => {

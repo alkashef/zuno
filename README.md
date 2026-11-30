@@ -22,7 +22,7 @@ Holidays and vacations tab to carry your holidays between them.
 
 ## What it does
 
-A timer app that tracks time across time zones: a world map with a location icon and the local time
+A timer app that tracks time across time zones. A line above the header tells what is new in the latest release: "See what's new" lists the changes and "Hide" closes the list; the close button removes the line for good in that browser, until a new release brings a new note. The page itself is: a world map with a location icon and the local time
 for each place, a month grid of weekends, public holidays and vacations, and a meeting-time picker for the
 places you add. The map and the month grid are one rounded card, the picker is a card beside it, and
 each of those two cards ends with a legend of its colours. The cards fill the window from edge to
