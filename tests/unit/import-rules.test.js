@@ -60,9 +60,14 @@ function isAllowed(file, target) {
     "data/cities.js": "src/domain/cities.js",
     "data/holiday-table.js": "src/domain/holiday-table.js",
     "data/zone-table.js": "src/domain/zone-table.js",
+    "data/release-note.js": "src/domain/release-note.js",
   };
   if (target in dataOwners) return file === dataOwners[target];
-  const subControllers = ["src/controller-holidays.js", "src/controller-places.js"];
+  const subControllers = [
+    "src/controller-holidays.js",
+    "src/controller-places.js",
+    "src/controller-release.js",
+  ];
   if (subControllers.includes(target)) return file === "src/controller.js";
   if (file === "src/main.js") return true;
   if (inDomain(file)) return inDomain(target) || target.startsWith("data/");
@@ -164,5 +169,30 @@ test("test_import_rules_only_the_controller_imports_the_place_controller_and_it_
   assert.deepEqual(findViolations(sources), [
     "src/controller-places.js must not import src/storage.js",
     "src/main.js must not import src/controller-places.js",
+  ]);
+});
+
+test("test_import_rules_only_the_release_note_module_imports_the_release_note", () => {
+  const sources = {
+    "src/domain/release-note.js": 'import { releaseNote } from "../../data/release-note.js";',
+    "src/controller.js": 'import { releaseNote } from "../data/release-note.js";',
+    "src/main.js": 'import { releaseNote } from "../data/release-note.js";',
+  };
+  assert.deepEqual(findViolations(sources), [
+    "src/controller.js must not import data/release-note.js",
+    "src/main.js must not import data/release-note.js",
+  ]);
+});
+
+test("test_import_rules_only_the_controller_imports_the_release_controller_and_it_imports_domain_only", () => {
+  const sources = {
+    "src/controller.js": 'import { openNotice } from "./controller-release.js";',
+    "src/controller-release.js":
+      'import { isClosed } from "./domain/release-note.js"; import { s } from "./storage.js";',
+    "src/main.js": 'import { openNotice } from "./controller-release.js";',
+  };
+  assert.deepEqual(findViolations(sources), [
+    "src/controller-release.js must not import src/storage.js",
+    "src/main.js must not import src/controller-release.js",
   ]);
 });

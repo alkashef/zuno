@@ -7,6 +7,7 @@ import { createController } from "../../src/controller.js";
 import { isTableCountry, tableHolidays } from "../../src/domain/holiday-table.js";
 import { createPlace } from "../../src/domain/places.js";
 import { defaultSettings } from "../../src/domain/settings.js";
+import { fakeNote, fakeReleaseStorage } from "../unit/release-fixtures.js";
 
 /**
  * @param {string[]} cityIds
@@ -27,6 +28,8 @@ function setup(cityIds, start) {
     },
     holidayTable: { isTableCountry, tableHolidays },
     storage: { load: () => settings, save: () => {} },
+    releaseNote: fakeNote,
+    releaseStorage: fakeReleaseStorage(),
     holidayStorage: { load: () => null, save: () => {} },
     files: { saveText: () => {}, readText: async () => ({ status: "unreadable" }) },
     holidaysFileName: "zuno-holidays.json",

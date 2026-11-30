@@ -7,51 +7,15 @@ history is the record. Template: `docs/workflow.md`.
 
 ## Milestones at a glance
 
-| Milestone                       | Description                                           | Model  | Effort | Status   |
-| ------------------------------- | ----------------------------------------------------- | ------ | ------ | -------- |
-| **M63** Release notice: logic | The release note is built into the page; the controller shows it until it is closed and remembers that | sonnet | medium | open |
-| **M64** Release notice: the line | The line above the header with the summary, the list of changes and a close button | sonnet | high | open |
+| Milestone                        | Description                                                                        | Model  | Effort | Status |
+| -------------------------------- | ---------------------------------------------------------------------------------- | ------ | ------ | ------ |
+| **M64** Release notice: the line | The line above the header with the summary, the list of changes and a close button | sonnet | high   | open   |
 
 ## Milestones
 
 Every Gate below also requires: `npm test`, `npm run typecheck`, `npm run lint`,
 `npm run lint:css` and `npm run format:check` pass, and docs the change made inaccurate are updated
 (`docs/design.md` rows of the modules changed, `README.md`).
-
-### M63 — Release notice: logic
-
-- **Refs:** REL-001 to REL-005, SET-014, EX-043, DEC-041, DEC-022.
-- **Owner:** new `data/release-note.js` (data: the note), new `src/domain/release-note.js` (logic:
-  reads and checks the note and the closed record), new `src/controller-release.js` (logic: the
-  notice's workflows), `src/controller.js`, `src/config.js` (`releaseStorageKey`), `src/main.js`.
-- **Tests first:**
-  - `tests/unit/release-note.test.js` (new):
-    `test_rel_001_the_committed_note_has_an_id_a_one_line_summary_and_changes`,
-    `test_rel_001_a_note_missing_its_id_summary_or_changes_is_refused`,
-    `test_rel_001_a_summary_of_two_lines_is_refused`,
-    `test_rel_005_a_stored_record_that_is_not_valid_reads_as_none`,
-    `test_rel_002_a_record_closes_only_the_release_it_names_ex_043`.
-  - `tests/unit/build.test.js`: `test_rel_001_the_built_page_holds_the_committed_note`.
-  - `tests/e2e/controller-release.test.js` (new):
-    `test_rel_002_open_with_no_record_shows_the_notice_with_the_list_closed`,
-    `test_rel_002_open_shows_the_notice_with_no_places`,
-    `test_rel_003_toggle_opens_the_list`,
-    `test_rel_004_toggle_again_closes_the_list_and_keeps_the_notice`,
-    `test_rel_005_close_removes_the_notice_and_saves_the_release_ex_043`,
-    `test_rel_005_close_saves_no_settings`,
-    `test_rel_005_the_same_release_stays_closed_for_a_second_controller_ex_043`,
-    `test_rel_002_a_new_release_shows_the_notice_again_ex_043`.
-  - Changed: `tests/unit/import-rules.test.js` gains the two import rules of DEC-041; the four
-    controller test files pass a fake note and release storage.
-- **Build:** DEC-041 without the view. `data/release-note.js` exports `releaseNote` with `id` the
-  date of this milestone's run (`YYYY-MM-DD`), the summary "12-hour or 24-hour time" and the changes
-  "Choose 12-hour or 24-hour time in Settings.", "Press the pin on a place's card to make it the
-  first place." and "Press Now to bring the time marker back to the current time." (text approved by
-  the user on 2026-11-30). Add the domain module, the controller module and its connections, the
-  setting `releaseStorageKey` (`zuno.release`) and, in `main.js`, the third storage record. Nothing
-  new shows on the page.
-- **Gate:** the note's text is exactly the approved text; the existing controller tests change only
-  to pass the two new dependencies.
 
 ### M64 — Release notice: the line
 

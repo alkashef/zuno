@@ -10,6 +10,7 @@ import { pickerWindow } from "../../src/domain/picker.js";
 import { defaultSettings, parseSettings } from "../../src/domain/settings.js";
 import { zoneOffset } from "../../src/domain/zones.js";
 import { emptyHolidayTable } from "../unit/holiday-fixtures.js";
+import { fakeNote, fakeReleaseStorage } from "../unit/release-fixtures.js";
 
 /** @typedef {import("../../src/domain/settings.js").Settings} Settings */
 
@@ -46,6 +47,8 @@ function setup({ saved = savedWithNoPlaces(), store = { saved } } = {}) {
         saves.push(settings);
       },
     },
+    releaseNote: fakeNote,
+    releaseStorage: fakeReleaseStorage(),
     holidayStorage: { load: () => null, save: () => {} },
     files: { saveText: () => {}, readText: async () => ({ status: "unreadable" }) },
     holidaysFileName: "zuno-holidays.json",

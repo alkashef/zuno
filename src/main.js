@@ -13,6 +13,7 @@ import { countryName, listAllCountries, listCities } from "./domain/cities.js";
 import { importCounts, importRemovalPlan } from "./domain/holidays-file.js";
 import { isTableCountry, tableHolidays } from "./domain/holiday-table.js";
 import { holidayCountries, placeFacts, placeName, placePin } from "./domain/places.js";
+import { currentReleaseNote, parseReleaseRecord } from "./domain/release-note.js";
 import { parseSettings } from "./domain/settings.js";
 import { parseUserHolidays } from "./domain/user-holidays.js";
 import { checkVacation } from "./domain/vacations.js";
@@ -78,6 +79,12 @@ const controller = createController({
     store: localStorage,
     parse: parseUserHolidays,
     key: config.holidaysStorageKey,
+  }),
+  releaseNote: currentReleaseNote(),
+  releaseStorage: createStorage({
+    store: localStorage,
+    parse: parseReleaseRecord,
+    key: config.releaseStorageKey,
   }),
   files: createFiles({ doc: document, urls: URL }),
   holidaysFileName: config.holidaysFileName,

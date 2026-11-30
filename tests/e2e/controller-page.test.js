@@ -7,6 +7,7 @@ import { createController } from "../../src/controller.js";
 import { createPlace, editPlace } from "../../src/domain/places.js";
 import { defaultSettings } from "../../src/domain/settings.js";
 import { emptyHolidayTable, serviceRecord } from "../unit/holiday-fixtures.js";
+import { fakeNote, fakeReleaseStorage } from "../unit/release-fixtures.js";
 
 /** @typedef {import("../../src/domain/holidays.js").HolidayResult} HolidayResult */
 /** @typedef {import("../../src/domain/places.js").Place} Place */
@@ -63,6 +64,8 @@ function setup(saved, start, answer = invented) {
       },
     },
     storage: { load: () => saved, save: () => {} },
+    releaseNote: fakeNote,
+    releaseStorage: fakeReleaseStorage(),
     holidayStorage: { load: () => null, save: () => {} },
     files: { saveText: () => {}, readText: async () => ({ status: "unreadable" }) },
     holidaysFileName: "zuno-holidays.json",

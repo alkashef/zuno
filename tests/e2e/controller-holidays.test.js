@@ -8,6 +8,7 @@ import { importCounts } from "../../src/domain/holidays-file.js";
 import { createPlace } from "../../src/domain/places.js";
 import { defaultSettings } from "../../src/domain/settings.js";
 import { emptyHolidayTable, serviceRecord } from "../unit/holiday-fixtures.js";
+import { fakeNote, fakeReleaseStorage } from "../unit/release-fixtures.js";
 
 /** @typedef {import("../../src/domain/settings.js").Settings} Settings */
 /** @typedef {import("../../src/domain/user-holidays.js").UserHolidays} UserHolidays */
@@ -56,6 +57,8 @@ function setup(cityIds, stores) {
       load: () => shared.settings,
       save: (settings) => void settingsSaves.push((shared.settings = settings)),
     },
+    releaseNote: fakeNote,
+    releaseStorage: fakeReleaseStorage(),
     holidayStorage: {
       load: () => shared.holidays,
       save: (record) => void holidaySaves.push((shared.holidays = record)),

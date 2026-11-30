@@ -179,3 +179,11 @@ test("test_icn_001_build_fails_when_an_icon_token_is_not_a_six_digit_hex_colour"
     /--color-icon-background/,
   );
 });
+
+test("test_rel_001_the_built_page_holds_the_committed_note", async () => {
+  const html = await buildToText();
+  const script = innerTexts(html, "script")[0];
+  assert.ok(script.includes("12-hour or 24-hour time"), "the summary is in the page");
+  assert.ok(script.includes("Choose 12-hour or 24-hour time in Settings."));
+  assert.ok(script.includes("Press Now to bring the time marker back to the current time."));
+});

@@ -14,6 +14,7 @@ data/*
 !data/zone.tab
 !data/iso3166.tab
 !data/zone-table.js
+!data/release-note.js
 models/
 logs/
 *.before-*
