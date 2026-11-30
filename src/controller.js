@@ -39,6 +39,7 @@ import {
   withMapHeight,
   withPickerHours,
   withTheme,
+  withTimeFormat,
   withWorkingHours,
 } from "./domain/settings.js";
 import { emptyUserHolidays } from "./domain/user-holidays.js";
@@ -130,7 +131,8 @@ import { localDateTime } from "./domain/zones.js";
  *   | { type: "editPlace", placeId: string, changes: PlaceChanges }
  *   | { type: "setWorkingHours", start: number, end: number }
  *   | { type: "setShowCountry", value: boolean } | { type: "setShowHijri", value: boolean }
- *   | { type: "setTheme", value: string } | { type: "setPickerHours", hours: number }
+ *   | { type: "setTheme", value: string } | { type: "setTimeFormat", value: string }
+ *   | { type: "setPickerHours", hours: number }
  *   | { type: "setMapHeight", px: number | null } | HolidayAction | PlaceAction} Action
  */
 
@@ -575,6 +577,15 @@ function setTheme(ctx, { value }) {
 
 /**
  * @param {Context} ctx
+ * @param {Extract<Action, { type: "setTimeFormat" }>} action
+ * @returns {Promise<void>} Chooses 12-hour or 24-hour times; any other value is refused (SET-020).
+ */
+function setTimeFormat(ctx, { value }) {
+  return commitSettings(ctx, withTimeFormat(currentSettings(ctx), value));
+}
+
+/**
+ * @param {Context} ctx
  * @param {Extract<Action, { type: "setPickerHours" }>} action
  * @returns {Promise<void>} Sets the picker's hour slots; hours outside the limits are refused
  *   (LAY-003, DEC-019).
@@ -606,6 +617,7 @@ function settingsHandlers() {
     setShowCountry: displaySwitch("showCountry"),
     setShowHijri: displaySwitch("showHijri"),
     setTheme,
+    setTimeFormat,
     setPickerHours,
     setMapHeight,
   });

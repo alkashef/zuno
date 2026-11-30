@@ -4,16 +4,17 @@
  * Owns the time picker panel: the hour axis of the picker window, one row per place with its
  * local date and time and its stretches of working, non-working and day-off time, and the marker,
  * moved by dragging or with the arrow keys (PCK-001 to PCK-003, PCK-005, PCK-006, DSP-001,
- * DSP-002, LAY-001, PCK-010, PCK-011). It passes the number of hour slots to CSS (`--picker-hours`),
+ * DSP-002, DSP-005, LAY-001, PCK-010, PCK-011). It passes the number of hour slots to CSS (`--picker-hours`),
  * which makes the panel that many slots of `--picker-slot` wide (DEC-019). It keeps each row's name
  * at the left end and its marker time inside the band beside the marker line (DEC-034). It clones its markup from templates in index.html. It does not own the day
  * selector (views/day-selector.js, built by `deps.makeDaySelector`), computes no window or kind of
  * time (domain/picker.js does) and picks no colour (picker.css does, from theme.css).
  */
-import { formatDate, formatHijri, formatOffset, formatTime } from "../domain/format.js";
+import { formatDate, formatHijri, formatOffset, formatTime, TimeFormat } from "../domain/format.js";
 
 /** @typedef {import("../domain/picker.js").PickerRow} PickerRow */
 /** @typedef {import("../domain/places.js").Place} Place */
+/** @typedef {import("../domain/format.js").TimeFormatValue} TimeFormatValue */
 /** @typedef {{ name: string, city: string | null, country: string | null }} PlaceFacts */
 /** @typedef {import("../domain/zones.js").LocalDateTime} LocalDateTime */
 /** @typedef {import("../controller.js").Action} Action */
@@ -24,7 +25,7 @@ import { formatDate, formatHijri, formatOffset, formatTime } from "../domain/for
  * @property {boolean} isEmpty
  * @property {PickerRow[]} picker
  * @property {{ instant: number }} marker
- * @property {{ places: Place[], showCountry: boolean, pickerHours: number } | null} settings
+ * @property {{ places: Place[], showCountry: boolean, pickerHours: number, timeFormat: TimeFormatValue } | null} settings
  */
 
 /** @typedef {PanelView & DaySelectorView} PickerView The part of the page view the picker draws. */
@@ -112,6 +113,14 @@ function templateOf(doc, id) {
 }
 
 /**
+ * @param {PickerView} view
+ * @returns {TimeFormatValue} The saved time format (DSP-005); 12-hour before settings are loaded.
+ */
+function timeFormatOf(view) {
+  return view.settings?.timeFormat ?? TimeFormat.twelveHour;
+}
+
+/**
  * @param {PickerRow[]} rows At least one row; every row covers the same window.
  * @returns {Range} The window the rows cover.
  */
@@ -148,6 +157,7 @@ function drawSegments(track, row, range) {
  * @property {string} placeId
  * @property {boolean} pinned Whether the place is the first place (its pin is filled).
  * @property {string} offset The place's offset from UTC at the marker, for example `UTC+3`.
+ * @property {TimeFormatValue} timeFormat
  */
 
 /**
@@ -181,7 +191,7 @@ function buildRow(ctx, row, text, range) {
   sub.textContent = [text.facts.city, text.facts.country].filter(Boolean).join(" · ");
   sub.hidden = sub.textContent === "";
   part(item, "local-date").textContent = formatDate(row.localDateTime);
-  part(item, "local-time").textContent = formatTime(row.localDateTime);
+  part(item, "local-time").textContent = formatTime(row.localDateTime, text.timeFormat);
   const hijri = part(item, "local-hijri");
   hijri.hidden = row.hijri === null;
   hijri.textContent = row.hijri === null ? "" : formatHijri(row.hijri);
@@ -204,6 +214,7 @@ function drawRows(ctx, view, range) {
       placeId: places[index].id,
       pinned: index === 0,
       offset: formatOffset(ctx.deps.offsetAt(view.marker.instant, places[index].zone)),
+      timeFormat: timeFormatOf(view),
     };
     const item = buildRow(ctx, row, text, range);
     item.dataset.reference = String(index === 0);
@@ -245,7 +256,10 @@ function drawTicks(ctx, view, range) {
   const ticks = Array.from({ length: hourCount + 1 }, (_, hour) => hour)
     .filter((hour) => hour % every === 0)
     .map((hour) => {
-      const text = formatTime(ctx.deps.localAt(range.from + hour * msPerHour, zone));
+      const text = formatTime(
+        ctx.deps.localAt(range.from + hour * msPerHour, zone),
+        timeFormatOf(view),
+      );
       return buildTick(axis.ownerDocument, text, (hour * msPerHour) / (range.to - range.from));
     });
   axis.querySelectorAll('[data-role="tick"]').forEach((old) => old.remove());
@@ -269,7 +283,10 @@ function drawMarker(ctx, view, range) {
   handle.setAttribute("aria-valuemin", String(range.from));
   handle.setAttribute("aria-valuemax", String(range.to));
   handle.setAttribute("aria-valuenow", String(instant));
-  handle.setAttribute("aria-valuetext", `${formatDate(local)} ${formatTime(local)}`);
+  handle.setAttribute(
+    "aria-valuetext",
+    `${formatDate(local)} ${formatTime(local, timeFormatOf(view))}`,
+  );
 }
 
 /**
@@ -319,7 +336,7 @@ function update(ctx, view) {
     drawRows(ctx, view, range);
     drawTicks(ctx, view, range);
     const zones = (view.settings?.places ?? []).map((place) => place.zone);
-    ctx.hover.render({ from: range.from, to: range.to, zones });
+    ctx.hover.render({ from: range.from, to: range.to, zones, timeFormat: timeFormatOf(view) });
   }
   arrangeInfo(ctx);
 }

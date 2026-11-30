@@ -3,12 +3,14 @@
  * @module views/picker-hover
  * Owns the hover label of the picker rows: while the pointer is over a row's coloured band, a small
  * label above the band shows that place's local time and date at the pointer's position, for
- * example `8:00 PM · 19-Nov-26` (PCK-008, DSP-001, DSP-002). The instant is the window's start plus
+ * example `8:00 PM · 19-Nov-26` (PCK-008, DSP-001, DSP-002, DSP-005). The instant is the window's start plus
  * the pointer's fraction of the band, rounded to the `pickerStepMinutes` grid. The label is view
  * state only: nothing is dispatched or saved. It does not draw the label (picker.css does), does not
  * know the window (views/picker.js passes it in) and looks up no time zone itself (`localAt` does).
  */
 import { formatDate, formatTime } from "../domain/format.js";
+
+/** @typedef {import("../domain/format.js").TimeFormatValue} TimeFormatValue */
 
 /** @typedef {import("../domain/zones.js").LocalDateTime} LocalDateTime */
 
@@ -24,6 +26,7 @@ import { formatDate, formatTime } from "../domain/format.js";
  * @property {number} from The window's first instant, UTC milliseconds.
  * @property {number} to The window's end, UTC milliseconds, excluded.
  * @property {string[]} zones The time zone of each row, in order.
+ * @property {TimeFormatValue} timeFormat The format of the label's time (DSP-005).
  */
 
 const msPerMinute = 60 * 1000;
@@ -78,7 +81,7 @@ function showAt(deps, shown, point) {
   const x = Math.min(box.width, Math.max(0, point.clientX - box.left));
   const local = deps.localAt(instantAt(deps, shown, x / box.width), zone);
   const label = labelOf(point.track);
-  label.textContent = `${formatTime(local)} · ${formatDate(local)}`;
+  label.textContent = `${formatTime(local, shown.timeFormat)} · ${formatDate(local)}`;
   label.hidden = false;
   placeLabel(label, x, box.width);
 }
@@ -99,7 +102,7 @@ function hideAll(rows) {
  */
 export function createPickerHover(rows, deps) {
   /** @type {HoverWindow} */
-  let current = { from: 0, to: 1, zones: [] };
+  let current = { from: 0, to: 1, zones: [], timeFormat: "12h" };
   rows.addEventListener("pointermove", (event) => {
     const track =
       event.target instanceof Element ? event.target.closest('[data-role="track"]') : null;

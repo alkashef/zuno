@@ -2,15 +2,23 @@
 /**
  * @module domain/format
  * Formats a local date as dd-mmm-yy, the first and last date of the picker window (PCK-009) and a
- * local time as 12-hour text (DSP-001, DSP-002, EX-005, EX-006), minutes after midnight as 12-hour text, a Hijri date as dd-month-yyyy (DSP-003), a month title (PCK-007), a weekday as two
- * English letters (NFR-003), a list of weekend days as English names (SET-016) and an offset from
- * UTC. It does not compute local times or offsets
+ * local time as 12-hour or 24-hour text (DSP-001, DSP-002, DSP-005, EX-005, EX-006, EX-040),
+ * minutes after midnight in either format, a Hijri date as dd-month-yyyy (DSP-003), a month title
+ * (PCK-007), a weekday as two English letters (NFR-003), a list of weekend days as English names
+ * (SET-016) and an offset from UTC (DEC-040). It does not compute local times or offsets
  * (domain/zones.js does) or Hijri dates (domain/hijri.js does).
  */
 
+/** @typedef {"12h" | "24h"} TimeFormatValue The saved time format (SET-020). */
 /** @typedef {import("./zones.js").LocalDateTime} LocalDateTime */
 /** @typedef {import("./hijri.js").HijriDate} HijriDate */
 /** @typedef {{ year: number, month: number, day: number }} CalendarDate A date, `month` 1 to 12. */
+
+/** The time formats (SET-020, DEC-040): 12-hour with AM or PM, or 24-hour. */
+export const TimeFormat = Object.freeze({
+  twelveHour: /** @type {const} */ ("12h"),
+  twentyFourHour: /** @type {const} */ ("24h"),
+});
 
 /**
  * @param {number} value A non-negative integer.
@@ -23,9 +31,12 @@ function twoDigits(value) {
 /**
  * @param {number} hour 0 to 23.
  * @param {number} minute 0 to 59.
- * @returns {string} The time as 12-hour text with an uppercase suffix and no leading zero.
+ * @param {TimeFormatValue} timeFormat
+ * @returns {string} The time as 12-hour text with an uppercase suffix and no leading zero (DSP-002),
+ *   or as two-digit hour and minute, with no suffix (DSP-005).
  */
-function clockText(hour, minute) {
+function clockText(hour, minute, timeFormat) {
+  if (timeFormat === TimeFormat.twentyFourHour) return `${twoDigits(hour)}:${twoDigits(minute)}`;
   const suffix = hour < 12 ? "AM" : "PM";
   const twelve = hour % 12 === 0 ? 12 : hour % 12;
   return `${twelve}:${twoDigits(minute)} ${suffix}`;
@@ -66,20 +77,22 @@ export function formatDateRange(first, last) {
 
 /**
  * @param {LocalDateTime} local
- * @returns {string} The time as 12-hour text with an uppercase suffix, for example `9:25 AM`
- * (DSP-002).
+ * @param {TimeFormatValue} timeFormat
+ * @returns {string} The time as `9:25 AM` in 12-hour format (DSP-002) or `09:25` in 24-hour format
+ *   (DSP-005).
  */
-export function formatTime(local) {
-  return clockText(local.hour, local.minute);
+export function formatTime(local, timeFormat) {
+  return clockText(local.hour, local.minute, timeFormat);
 }
 
 /**
  * @param {number} minutes Minutes after midnight, 0 to 1440.
- * @returns {string} The time of day as 12-hour text, for example `9:00 AM` (DSP-002); 1440, the
- *   midnight that ends the day, is `12:00 AM`.
+ * @param {TimeFormatValue} timeFormat
+ * @returns {string} The time of day, for example `9:00 AM` (DSP-002) or `09:00` (DSP-005); 1440,
+ *   the midnight that ends the day, is `12:00 AM` or `00:00`.
  */
-export function formatMinutes(minutes) {
-  return clockText(Math.floor(minutes / 60) % 24, minutes % 60);
+export function formatMinutes(minutes, timeFormat) {
+  return clockText(Math.floor(minutes / 60) % 24, minutes % 60, timeFormat);
 }
 
 /**
@@ -111,10 +124,11 @@ export function formatMonth(monthRef) {
 
 /**
  * @param {number} instant UTC milliseconds.
+ * @param {TimeFormatValue} timeFormat
  * @returns {string} The time of day and the date in the browser's own time zone, for example
- * `9:25 AM · 16-Nov-26` (the "Updated" time, DSP-001, DSP-002).
+ * `9:25 AM · 16-Nov-26` or `09:25 · 16-Nov-26` (the "Updated" time, DSP-001, DSP-002, DSP-005).
  */
-export function formatClock(instant) {
+export function formatClock(instant, timeFormat) {
   const date = new Date(instant);
   const local = {
     year: date.getFullYear(),
@@ -123,7 +137,7 @@ export function formatClock(instant) {
     hour: date.getHours(),
     minute: date.getMinutes(),
   };
-  return `${formatTime(local)} · ${formatDate(local)}`;
+  return `${formatTime(local, timeFormat)} · ${formatDate(local)}`;
 }
 
 /**

@@ -7,7 +7,7 @@ import { config } from "../../../src/config.js";
 import { createPlace } from "../../../src/domain/places.js";
 import { defaultSettings } from "../../../src/domain/settings.js";
 import { serviceRecord } from "../../unit/holiday-fixtures.js";
-import { buildToScratch, launchBrowser, openPage } from "./page-fixture.js";
+import { browserNames, buildToScratch, launchBrowser, openPage } from "./page-fixture.js";
 
 /** @typedef {import("./page-fixture.js").PageBuild} PageBuild */
 /** @typedef {import("./page-fixture.js").Browser} Browser */
@@ -384,4 +384,83 @@ test("ui_set_019_cards_sit_side_by_side_and_stack_under_60rem", async () => {
   assert.ok(top !== null && below !== null);
   assert.equal(top.x, below.x, "stacked: the same left");
   assert.ok(below.y >= top.y + top.height, "stacked: the second is under the first");
+});
+
+/**
+ * @param {Page} page
+ * @returns {Promise<string>} All the text of the page, the open settings included.
+ */
+function pageText(page) {
+  return page.locator("body").evaluate((body) => /** @type {HTMLElement} */ (body).innerText);
+}
+
+/**
+ * @param {Browser} each The browser to check.
+ * @param {string} name Its name, for the failure message.
+ * @returns {Promise<void>} Checks every time of day of the page under a saved 24-hour setting.
+ */
+async function checkEvery24HourTime(each, name) {
+  const saved = { ...savedPlaces(["riyadh", "tokyo"]), timeFormat: /** @type {const} */ ("24h") };
+  const importedAt = Date.UTC(2026, 10, 15, 15, 5);
+  const savedHolidays = {
+    version: /** @type {const} */ (1),
+    imports: [{ id: "import-1", fileName: "invented.json", importedAt }],
+    added: [],
+    hidden: [],
+  };
+  const { page } = await openPage(each, built.url, { saved, savedHolidays });
+  assert.equal(
+    (await page.locator('[data-role="updated"]').textContent())?.trim(),
+    "Updated 09:25 · 16-Nov-26",
+    name,
+  );
+  assert.deepEqual(await page.locator('[data-role="pin-time"]').allTextContents(), [
+    "12:25",
+    "18:25",
+  ]);
+  assert.deepEqual(await page.locator('[data-role="local-time"]').allTextContents(), [
+    "12:25",
+    "18:25",
+  ]);
+  const ticks = await page.locator('[data-role="tick"]').allTextContents();
+  assert.ok(ticks.length > 0 && ticks.every((tick) => /^\d\d:\d\d$/.test(tick)), ticks.join());
+  const handle = page.locator('[data-role="handle"]');
+  assert.match((await handle.getAttribute("aria-valuetext")) ?? "", /^16-Nov-26 12:25$/);
+  const track = page.locator('[data-role="track"]').first();
+  await track.hover();
+  assert.match(
+    (await page.locator('[data-role="hover"]:visible').textContent()) ?? "",
+    /^\d\d:\d\d · \d\d-Nov-26$/,
+  );
+  await openSettings(page);
+  const start = page.getByRole("combobox", { name: "Start", exact: true });
+  const end = page.getByRole("combobox", { name: "End", exact: true });
+  assert.equal(await start.locator("option:checked").textContent(), "09:00");
+  assert.equal(await end.locator("option:checked").textContent(), "17:00");
+  const options = await end.locator("option").allTextContents();
+  assert.ok(
+    options.every((option) => /^\d\d:\d\d$/.test(option)),
+    options.join(),
+  );
+  await selectTab(page, "Holidays and vacations");
+  assert.equal(await page.locator('[data-role="import-time"]').textContent(), "15:05 · 15-Nov-26");
+  assert.doesNotMatch(await pageText(page), /\b[AP]M\b/);
+}
+
+test("ui_dsp_005_a_saved_24_hour_setting_shows_every_time_without_am_or_pm", async () => {
+  for (const name of browserNames) {
+    const each = await launchBrowser(name);
+    await checkEvery24HourTime(each, name);
+    await each.close();
+  }
+});
+
+test("ui_dsp_002_a_record_without_a_time_format_shows_12_hour_times", async () => {
+  const { timeFormat, ...older } = savedPlaces(["riyadh"]);
+  assert.equal(timeFormat, "12h");
+  const { page } = await openPage(browser, built.url, {
+    saved: /** @type {import("../../../src/domain/settings.js").Settings} */ (older),
+  });
+  assert.deepEqual(await page.locator('[data-role="pin-time"]').allTextContents(), ["12:25 PM"]);
+  assert.match((await page.locator('[data-role="updated"]').textContent()) ?? "", /9:25 AM/);
 });

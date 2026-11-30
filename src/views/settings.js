@@ -8,7 +8,7 @@
  * form of a custom place or the tabs (views/settings-*.js, which main.js passes in), and saves
  * nothing (the controller does).
  */
-import { formatMinutes } from "../domain/format.js";
+import { formatMinutes, TimeFormat } from "../domain/format.js";
 
 /** @typedef {import("./settings-places.js").Lookup} Lookup */
 /** @typedef {import("./settings-places.js").PlaceListView} PlaceListView */
@@ -30,6 +30,8 @@ import { formatMinutes } from "../domain/format.js";
  * @property {boolean} showCountry
  * @property {boolean} showHijri
  * @property {string} theme
+ * @property {import("../domain/format.js").TimeFormatValue} timeFormat The format of the
+ *   working-hours lists (DSP-005).
  */
 
 /**
@@ -129,10 +131,11 @@ function submitHours(ctx, panel) {
 /**
  * @param {PanelContext} ctx
  * @param {HTMLElement} panel
- * @param {{ workStartMinutes: number, workEndMinutes: number }} hours
+ * @param {{ workStartMinutes: number, workEndMinutes: number, timeFormat: import("../domain/format.js").TimeFormatValue }} hours
  * @returns {void} Lists the times of day, shows the working hours and wires the two lists (SET-005).
  */
 function setUpHours(ctx, panel, hours) {
+  const { timeFormat } = hours;
   const fields = /** @type {const} */ ([
     ["work-start", hours.workStartMinutes],
     ["work-end", hours.workEndMinutes],
@@ -140,7 +143,7 @@ function setUpHours(ctx, panel, hours) {
   for (const [role, saved] of fields) {
     const select = /** @type {HTMLSelectElement} */ (part(panel, role));
     for (const minutes of hourChoices(ctx.deps.hoursStepMinutes, saved)) {
-      select.append(new Option(formatMinutes(minutes), String(minutes)));
+      select.append(new Option(formatMinutes(minutes, timeFormat), String(minutes)));
     }
     select.value = String(saved);
     select.addEventListener("change", () => submitHours(ctx, panel));
@@ -197,6 +200,7 @@ function setUpDisplay(ctx, panel, view) {
     showCountry: false,
     showHijri: false,
     theme: "auto",
+    timeFormat: TimeFormat.twelveHour,
   };
   setUpHours(ctx, panel, saved);
   setUpSwitches(ctx, panel, saved);

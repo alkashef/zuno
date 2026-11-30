@@ -21,6 +21,7 @@ import {
   withoutImport,
 } from "../../src/domain/places.js";
 import { listCountries } from "../../src/domain/cities.js";
+import { TimeFormat } from "../../src/domain/format.js";
 import { placeWeekendDays } from "../../src/domain/weekends.js";
 import { zoneRow } from "../../src/domain/zone-table.js";
 
@@ -104,19 +105,26 @@ test("test_set_010_country_names_off_by_default_and_added_when_on", () => {
 
 test("test_map_001_place_pin_gives_map_percentages_time_and_date", () => {
   const place = createPlace("a", "riyadh");
-  const pin = placePin(place, Date.UTC(2026, 10, 16, 21, 30));
+  const pin = placePin(place, Date.UTC(2026, 10, 16, 21, 30), TimeFormat.twelveHour);
   assert.equal(pin.time, "12:30 AM");
   assert.equal(pin.date, "17-Nov-26");
   assert.ok(pin.left > 50 && pin.left < 70, String(pin.left));
   assert.ok(pin.top > 30 && pin.top < 40, String(pin.top));
 });
 
+test("test_dsp_005_a_map_pin_time_follows_the_format", () => {
+  const place = createPlace("a", "riyadh");
+  const instant = Date.UTC(2026, 10, 16, 21, 30);
+  assert.equal(placePin(place, instant, TimeFormat.twentyFourHour).time, "00:30");
+  assert.equal(placePin(place, instant, TimeFormat.twelveHour).time, "12:30 AM");
+});
+
 test("test_map_001_pin_sits_at_the_citys_own_coordinates", () => {
   const instant = Date.UTC(2026, 10, 16, 9, 25);
-  const delhi = placePin(createPlace("a", "new-delhi"), instant);
+  const delhi = placePin(createPlace("a", "new-delhi"), instant, TimeFormat.twelveHour);
   assert.equal(delhi.left, ((77.21 + 180) / 360) * 100);
   assert.equal(delhi.top, ((90 - 28.61) / 180) * 100);
-  const mumbai = placePin(createPlace("b", "mumbai"), instant);
+  const mumbai = placePin(createPlace("b", "mumbai"), instant, TimeFormat.twelveHour);
   assert.ok(mumbai.left < delhi.left && mumbai.top > delhi.top);
   assert.equal(mumbai.time, delhi.time);
 });
@@ -228,7 +236,7 @@ test("test_set_015_a_valid_stored_custom_place_is_kept_ex_013", () => {
 
 test("test_map_002_custom_place_pin_is_at_the_zones_reference_city", () => {
   const instant = Date.UTC(2026, 6, 1, 12);
-  const pin = placePin(createCustomPlace("a", sara), instant);
+  const pin = placePin(createCustomPlace("a", sara), instant, TimeFormat.twelveHour);
   const lisbon = zoneRow("Europe/Lisbon");
   assert.ok(lisbon);
   assert.equal(pin.left, ((lisbon.longitude + 180) / 360) * 100);

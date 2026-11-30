@@ -9,10 +9,11 @@
  * index.html. It reads and saves no file and decides nothing about a file's content (the controller
  * and domain/holidays-file.js do); the delete dialog is views/import-dialog.js.
  */
-import { formatClock } from "../domain/format.js";
+import { formatClock, TimeFormat } from "../domain/format.js";
 
 /** @typedef {import("../controller.js").Action} Action */
 /** @typedef {import("../domain/places.js").Place} Place */
+/** @typedef {import("../domain/format.js").TimeFormatValue} TimeFormatValue */
 /** @typedef {import("../domain/user-holidays.js").ImportRecord} ImportRecord */
 /** @typedef {import("../domain/user-holidays.js").UserHolidays} UserHolidays */
 /** @typedef {{ holidays: number, hidden: number, vacations: number }} ImportCounts */
@@ -22,7 +23,8 @@ import { formatClock } from "../domain/format.js";
  * @property {import("../controller-holidays.js").HolidayImport} holidayImport `{ status: "refused" }`
  *   while the last imported file was refused.
  * @property {UserHolidays} userHolidays Whose `imports` the list shows.
- * @property {{ places: Place[] } | null} settings The places whose vacations the counts include.
+ * @property {{ places: Place[], timeFormat: TimeFormatValue } | null} settings The places whose
+ *   vacations the counts include and the format of the import times.
  */
 
 /**
@@ -99,13 +101,14 @@ function countsText({ holidays, hidden, vacations }) {
  * @param {ListContext} ctx
  * @param {ImportRecord} record
  * @param {ImportCounts} counts
+ * @param {TimeFormatValue} timeFormat
  * @returns {HTMLElement} One row: the name, the time and date of the import, the counts and the
  *   Delete button.
  */
-function buildRow(ctx, record, counts) {
+function buildRow(ctx, record, counts, timeFormat) {
   const row = /** @type {HTMLElement} */ (ctx.template.content.firstElementChild?.cloneNode(true));
   part(row, "import-name").textContent = record.fileName;
-  part(row, "import-time").textContent = formatClock(record.importedAt);
+  part(row, "import-time").textContent = formatClock(record.importedAt, timeFormat);
   part(row, "import-counts").textContent = countsText(counts);
   const button = part(row, "import-delete");
   button.setAttribute("aria-label", `Delete ${record.fileName}`);
@@ -116,18 +119,22 @@ function buildRow(ctx, record, counts) {
 /**
  * @param {ListContext} ctx
  * @param {FileView} view
- * @returns {void} Redraws the list of imported files, only when a record or a count changed, and
+ * @returns {void} Redraws the list of imported files, only when a record, a count or the time
+ *   format changed (DSP-005), and
  *   the line that says no file is imported (HOL-020).
  */
 function drawImports(ctx, view) {
   const imports = view.userHolidays.imports ?? [];
   const saved = { userHolidays: view.userHolidays, places: view.settings?.places ?? [] };
   const rows = imports.map((record) => ({ record, counts: ctx.deps.countsOf(saved, record.id) }));
-  const signature = JSON.stringify(rows);
+  const timeFormat = view.settings?.timeFormat ?? TimeFormat.twelveHour;
+  const signature = JSON.stringify({ rows, timeFormat });
   if (signature === ctx.memo.signature) return;
   ctx.memo.signature = signature;
   const list = part(ctx.card, "import-list");
-  list.replaceChildren(...rows.map(({ record, counts }) => buildRow(ctx, record, counts)));
+  list.replaceChildren(
+    ...rows.map(({ record, counts }) => buildRow(ctx, record, counts, timeFormat)),
+  );
   list.hidden = rows.length === 0;
   part(ctx.card, "import-list-empty").hidden = rows.length > 0;
 }

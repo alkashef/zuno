@@ -12,18 +12,19 @@
 
 /** @typedef {import("../domain/places.js").Place} Place */
 /** @typedef {import("../domain/places.js").PlacePin} PlacePin */
+/** @typedef {import("../domain/format.js").TimeFormatValue} TimeFormatValue */
 
 /**
  * @typedef {object} MapView The part of the page view the map draws.
  * @property {boolean} isEmpty
  * @property {number} now UTC milliseconds.
- * @property {{ places: Place[], showCountry: boolean } | null} settings
+ * @property {{ places: Place[], showCountry: boolean, timeFormat: TimeFormatValue } | null} settings
  */
 
 /**
  * @typedef {object} Deps
  * @property {(place: Place, showCountry: boolean) => string} placeName
- * @property {(place: Place, instant: number) => PlacePin} pinOf
+ * @property {(place: Place, instant: number, timeFormat: TimeFormatValue) => PlacePin} pinOf
  */
 
 /**
@@ -103,13 +104,17 @@ function buildPin(template, name, pin) {
 /**
  * @param {HTMLTemplateElement} template The pin template.
  * @param {Deps} deps
- * @param {{ places: Place[], showCountry: boolean }} settings
+ * @param {{ places: Place[], showCountry: boolean, timeFormat: TimeFormatValue }} settings
  * @param {number} now UTC milliseconds.
  * @returns {HTMLElement[]} One pin per place.
  */
 function buildPins(template, deps, settings, now) {
   return settings.places.map((place) =>
-    buildPin(template, deps.placeName(place, settings.showCountry), deps.pinOf(place, now)),
+    buildPin(
+      template,
+      deps.placeName(place, settings.showCountry),
+      deps.pinOf(place, now, settings.timeFormat),
+    ),
   );
 }
 
@@ -289,7 +294,7 @@ function placeLabels(view) {
 /**
  * @param {Site} site
  * @param {HTMLElement | null} root The map section, or `null` when none is shown.
- * @param {{ places: Place[], showCountry: boolean }} settings
+ * @param {{ places: Place[], showCountry: boolean, timeFormat: TimeFormatValue }} settings
  * @param {number} now UTC milliseconds.
  * @returns {HTMLElement} The map section with one pin per place, added to the page area when it
  *   was not shown.

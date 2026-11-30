@@ -1,5 +1,5 @@
 // @ts-check
-/** @module controller-settings.test Settings workflows through src/controller.js with fake api, storage and clock (SET-001, SET-002, SET-004 to SET-006, SET-008 to SET-013, SET-015, SET-018, PIN-003, PIN-004, HIJ-002, HIJ-003, LAY-003, LAY-005, EX-019, EX-027). */
+/** @module controller-settings.test Settings workflows through src/controller.js with fake api, storage and clock (SET-001, SET-002, SET-004 to SET-006, SET-008 to SET-013, SET-015, SET-018, SET-020, PIN-003, PIN-004, HIJ-002, HIJ-003, LAY-003, LAY-005, EX-019, EX-027). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -367,6 +367,21 @@ test("test_set_012_choose_theme_is_saved_and_a_wrong_value_refused", async () =>
   assert.equal(store.saved?.theme, "dark");
   await controller.dispatch({ type: "setTheme", value: "blue" });
   assert.equal(store.saved?.theme, "dark");
+});
+
+test("test_set_020_set_time_format_is_saved_and_read_by_a_second_controller", async () => {
+  const { controller, store, saves } = setup({ saved: null });
+  await controller.dispatch({ type: "open" });
+  assert.equal(controller.getState().settings?.timeFormat, "12h");
+  await controller.dispatch({ type: "setTimeFormat", value: "24h" });
+  assert.equal(controller.getState().settings?.timeFormat, "24h");
+  assert.equal(store.saved?.timeFormat, "24h");
+  await controller.dispatch({ type: "setTimeFormat", value: "13h" });
+  assert.equal(store.saved?.timeFormat, "24h");
+  assert.equal(saves.length, 1);
+  const second = setup({ store });
+  await second.controller.dispatch({ type: "open" });
+  assert.equal(second.controller.getState().settings?.timeFormat, "24h");
 });
 
 test("test_set_016_user_chooses_a_places_weekend_days", async () => {

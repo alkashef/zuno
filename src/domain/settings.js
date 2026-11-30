@@ -1,13 +1,15 @@
 // @ts-check
 /**
  * @module domain/settings
- * The settings shape, defaults and validation (SET-005, SET-007, SET-010 to SET-012, SET-014, SET-015,
+ * The settings shape, defaults and validation (SET-005, SET-007, SET-010 to SET-012, SET-014, SET-015, SET-020,
  * LAY-003, LAY-005, DEC-016, DEC-019, DEC-028). Invalid input is refused by returning `null`; it is not an error. It
  * does not check one place (domain/places.js does).
  */
+import { TimeFormat } from "./format.js";
 import { createPlace, isUnusablePlace, restorePlace } from "./places.js";
 
 /** @typedef {import("./places.js").Place} Place */
+/** @typedef {import("./format.js").TimeFormatValue} TimeFormatValue */
 
 /**
  * @typedef {object} Settings
@@ -18,6 +20,7 @@ import { createPlace, isUnusablePlace, restorePlace } from "./places.js";
  * @property {boolean} showCountry Country names next to place names (SET-010).
  * @property {boolean} showHijri The Hijri calendar is on (SET-011).
  * @property {Theme} theme The chosen theme (SET-012, THM-001).
+ * @property {TimeFormatValue} timeFormat 12-hour or 24-hour times (SET-020, DEC-040).
  * @property {number} pickerHours Hour slots of the picker window (PCK-006, LAY-003, DEC-019).
  * @property {number | null} mapHeight The map card's height in pixels, or `null` when the map takes
  *   the height the month grid leaves (LAY-004, LAY-005, DEC-028).
@@ -123,6 +126,7 @@ export function defaultSettings(
     showCountry: false,
     showHijri: false,
     theme: "auto",
+    timeFormat: TimeFormat.twelveHour,
     pickerHours,
     mapHeight: null,
   };
@@ -134,6 +138,14 @@ export function defaultSettings(
  */
 function isTheme(value) {
   return themes.some((theme) => theme === value);
+}
+
+/**
+ * @param {unknown} value
+ * @returns {value is TimeFormatValue} Whether it is one of the time formats (SET-020).
+ */
+function isTimeFormat(value) {
+  return Object.values(TimeFormat).some((format) => format === value);
 }
 
 /**
@@ -161,6 +173,7 @@ function hasValidDisplay(record, limits) {
     typeof record.showCountry === "boolean" &&
     typeof record.showHijri === "boolean" &&
     isTheme(record.theme) &&
+    isTimeFormat(record.timeFormat) &&
     isPickerHours(record.pickerHours, limits)
   );
 }
@@ -177,7 +190,7 @@ function savedMapHeight(value, limits) {
 
 /**
  * Checks a value read from storage. A record without `theme` gets Auto, the default (SET-012), and
- * one without `pickerHours` gets the default hours (LAY-003). A `mapHeight` that is missing or
+ * one without `timeFormat` gets 12-hour (SET-020), one without `pickerHours` gets the default hours (LAY-003). A `mapHeight` that is missing or
  * outside the map limits reads as `null`, so the places are kept (LAY-005, DEC-028). A place that is
  * neither a city of the list nor a valid custom place is dropped (SET-015).
  * @param {unknown} value
@@ -190,7 +203,12 @@ export function parseSettings(value, limits) {
   if (limits === undefined) throw new TypeError("parseSettings: the argument `limits` is missing");
   if (typeof value !== "object" || value === null) return null;
   /** @type {Record<string, unknown>} */
-  const record = { theme: "auto", pickerHours: limits.defaultHours, ...value };
+  const record = {
+    theme: "auto",
+    timeFormat: TimeFormat.twelveHour,
+    pickerHours: limits.defaultHours,
+    ...value,
+  };
   const places = restorePlaces(record.places);
   const mapHeight = savedMapHeight(record.mapHeight, limits.mapLimits);
   const valid =
@@ -235,6 +253,16 @@ export function withWorkingHours(settings, start, end) {
  */
 export function withTheme(settings, value) {
   return isTheme(value) ? { ...settings, theme: value } : null;
+}
+
+/**
+ * Chooses the time format (SET-020).
+ * @param {Settings} settings
+ * @param {unknown} value
+ * @returns {Settings | null} New settings, or `null` when the value is not a time format.
+ */
+export function withTimeFormat(settings, value) {
+  return isTimeFormat(value) ? { ...settings, timeFormat: value } : null;
 }
 
 /**

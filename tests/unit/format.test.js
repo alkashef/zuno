@@ -1,5 +1,5 @@
 // @ts-check
-/** @module format.test Unit tests for src/domain/format.js (DSP-001 to DSP-003, PCK-007, PCK-009, SET-016, EX-005, EX-006). */
+/** @module format.test Unit tests for src/domain/format.js (DSP-001 to DSP-003, DSP-005, PCK-007, PCK-009, SET-016, EX-005, EX-006, EX-040). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -10,10 +10,12 @@ import {
   formatDayNames,
   formatHijri,
   formatIsoDate,
+  formatMinutes,
   formatMonth,
   formatOffset,
   formatTime,
   formatWeekday,
+  TimeFormat,
 } from "../../src/domain/format.js";
 
 /**
@@ -39,15 +41,36 @@ test("test_dsp_001_day_and_year_have_two_digits_and_month_is_three_letters", () 
 });
 
 test("test_dsp_002_time_is_12_hour_uppercase_ex_006", () => {
-  assert.equal(formatTime(local(2026, 11, 16, 9, 25)), "9:25 AM");
-  assert.equal(formatTime(local(2026, 11, 16, 15, 0)), "3:00 PM");
+  assert.equal(formatTime(local(2026, 11, 16, 9, 25), TimeFormat.twelveHour), "9:25 AM");
+  assert.equal(formatTime(local(2026, 11, 16, 15, 0), TimeFormat.twelveHour), "3:00 PM");
 });
 
 test("test_dsp_002_midnight_and_noon_show_12", () => {
-  assert.equal(formatTime(local(2026, 11, 16, 0, 0)), "12:00 AM");
-  assert.equal(formatTime(local(2026, 11, 16, 0, 5)), "12:05 AM");
-  assert.equal(formatTime(local(2026, 11, 16, 12, 0)), "12:00 PM");
-  assert.equal(formatTime(local(2026, 11, 16, 23, 59)), "11:59 PM");
+  assert.equal(formatTime(local(2026, 11, 16, 0, 0), TimeFormat.twelveHour), "12:00 AM");
+  assert.equal(formatTime(local(2026, 11, 16, 0, 5), TimeFormat.twelveHour), "12:05 AM");
+  assert.equal(formatTime(local(2026, 11, 16, 12, 0), TimeFormat.twelveHour), "12:00 PM");
+  assert.equal(formatTime(local(2026, 11, 16, 23, 59), TimeFormat.twelveHour), "11:59 PM");
+});
+
+test("test_dsp_005_time_is_a_two_digit_hour_with_no_am_or_pm_ex_040", () => {
+  assert.equal(formatTime(local(2026, 11, 16, 9, 25), TimeFormat.twentyFourHour), "09:25");
+  assert.equal(formatTime(local(2026, 11, 16, 15, 0), TimeFormat.twentyFourHour), "15:00");
+  assert.equal(formatMinutes(9 * 60, TimeFormat.twentyFourHour), "09:00");
+  assert.equal(formatMinutes(17 * 60 + 30, TimeFormat.twentyFourHour), "17:30");
+});
+
+test("test_dsp_005_midnight_and_the_end_of_the_day_are_00_00_ex_040", () => {
+  assert.equal(formatTime(local(2026, 11, 16, 0, 0), TimeFormat.twentyFourHour), "00:00");
+  assert.equal(formatTime(local(2026, 11, 16, 23, 59), TimeFormat.twentyFourHour), "23:59");
+  assert.equal(formatMinutes(0, TimeFormat.twentyFourHour), "00:00");
+  assert.equal(formatMinutes(1440, TimeFormat.twentyFourHour), "00:00");
+  assert.equal(formatMinutes(1440, TimeFormat.twelveHour), "12:00 AM");
+});
+
+test("test_dsp_005_updated_time_follows_the_format", () => {
+  const instant = new Date(2026, 10, 16, 15, 5).getTime();
+  assert.equal(formatClock(instant, TimeFormat.twentyFourHour), "15:05 · 16-Nov-26");
+  assert.equal(formatClock(instant, TimeFormat.twelveHour), "3:05 PM · 16-Nov-26");
 });
 
 test("test_dsp_003_hijri_date_format_dd_month_yyyy", () => {
@@ -57,8 +80,14 @@ test("test_dsp_003_hijri_date_format_dd_month_yyyy", () => {
 
 test("test_dsp_002_clock_shows_the_instant_in_the_browsers_zone_with_its_date", () => {
   // Built from local-time parts, so the result does not depend on the machine's zone.
-  assert.equal(formatClock(new Date(2026, 10, 16, 9, 25).getTime()), "9:25 AM · 16-Nov-26");
-  assert.equal(formatClock(new Date(2026, 10, 16, 23, 5).getTime()), "11:05 PM · 16-Nov-26");
+  assert.equal(
+    formatClock(new Date(2026, 10, 16, 9, 25).getTime(), TimeFormat.twelveHour),
+    "9:25 AM · 16-Nov-26",
+  );
+  assert.equal(
+    formatClock(new Date(2026, 10, 16, 23, 5).getTime(), TimeFormat.twelveHour),
+    "11:05 PM · 16-Nov-26",
+  );
 });
 
 test("test_pck_007_month_title_is_full_english_month_and_year", () => {

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { config } from "../../src/config.js";
+import { TimeFormat } from "../../src/domain/format.js";
 import { createPlace } from "../../src/domain/places.js";
 import { placeWeekendDays } from "../../src/domain/weekends.js";
 
@@ -15,6 +16,7 @@ import {
   withMapHeight,
   withPickerHours,
   withTheme,
+  withTimeFormat,
   withWorkingHours,
 } from "../../src/domain/settings.js";
 
@@ -93,6 +95,27 @@ test("test_set_012_theme_is_auto_by_default_and_refuses_other_values", () => {
   assert.deepEqual(withTheme(settings, "dark"), { ...settings, theme: "dark" });
   assert.deepEqual(withTheme(settings, "light"), { ...settings, theme: "light" });
   assert.equal(withTheme(settings, "blue"), null);
+});
+
+test("test_set_020_default_time_format_is_12_hour", () => {
+  const settings = fresh();
+  assert.equal(settings.timeFormat, TimeFormat.twelveHour);
+  assert.deepEqual(withTimeFormat(settings, "24h"), { ...settings, timeFormat: "24h" });
+  assert.deepEqual(withTimeFormat(settings, "12h"), { ...settings, timeFormat: "12h" });
+});
+
+test("test_set_020_a_saved_record_without_a_time_format_reads_as_12_hour", () => {
+  const { timeFormat, ...older } = { ...fresh(), places: [createPlace("a", "riyadh")] };
+  assert.equal(timeFormat, "12h");
+  assert.deepEqual(parseSettings(older, limits), { ...older, timeFormat: "12h" });
+  assert.equal(parseSettings({ ...older, timeFormat: "24h" }, limits)?.timeFormat, "24h");
+});
+
+test("test_set_020_a_value_that_is_not_a_time_format_is_refused", () => {
+  const settings = fresh();
+  assert.equal(withTimeFormat(settings, "13h"), null);
+  assert.equal(withTimeFormat(settings, undefined), null);
+  assert.equal(parseSettings({ ...settings, timeFormat: "13h" }, limits), null);
 });
 
 test("test_set_012_saved_record_without_theme_gets_auto_and_a_wrong_theme_is_refused", () => {

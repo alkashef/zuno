@@ -9,7 +9,6 @@ history is the record. Template: `docs/workflow.md`.
 
 | Milestone                       | Description                                           | Model  | Effort | Status   |
 | ------------------------------- | ----------------------------------------------------- | ------ | ------ | -------- |
-| **M61** 24-hour time: logic and display | A saved 24-hour setting shows every time of day as 09:25; 12-hour stays the default | sonnet | high | open |
 | **M62** Time format setting | A 12-hour or 24-hour choice in Settings that the whole page follows at once | sonnet | medium | open |
 | **M63** Release notice: logic | The release note is built into the page; the controller shows it until it is closed and remembers that | sonnet | medium | open |
 | **M64** Release notice: the line | The line above the header with the summary, the list of changes and a close button | sonnet | high | open |
@@ -19,39 +18,6 @@ history is the record. Template: `docs/workflow.md`.
 Every Gate below also requires: `npm test`, `npm run typecheck`, `npm run lint`,
 `npm run lint:css` and `npm run format:check` pass, and docs the change made inaccurate are updated
 (`docs/design.md` rows of the modules changed, `README.md`).
-
-### M61 — 24-hour time: logic and display
-
-- **Refs:** DSP-005, DSP-002, SET-020, SET-004, EX-006, EX-040, DEC-040.
-- **Owner:** `src/domain/format.js` (`TimeFormat` and the formatters), `src/domain/settings.js`
-  (`timeFormat`, `withTimeFormat`), `src/domain/places.js` (`placePin`), `src/controller.js`
-  (`setTimeFormat`) and the views that show a time: `header.js`, `map.js`, `picker.js`,
-  `picker-hover.js`, `settings-file.js` and `settings.js`. `main.js` only if a connection changes.
-- **Tests first:**
-  - `tests/unit/format.test.js`: `test_dsp_005_time_is_a_two_digit_hour_with_no_am_or_pm_ex_040`,
-    `test_dsp_005_midnight_and_the_end_of_the_day_are_00_00_ex_040`,
-    `test_dsp_005_updated_time_follows_the_format`.
-  - `tests/unit/places.test.js`: `test_dsp_005_a_map_pin_time_follows_the_format`.
-  - `tests/unit/settings.test.js`: `test_set_020_default_time_format_is_12_hour`,
-    `test_set_020_a_saved_record_without_a_time_format_reads_as_12_hour`,
-    `test_set_020_a_value_that_is_not_a_time_format_is_refused`.
-  - `tests/e2e/controller-settings.test.js`:
-    `test_set_020_set_time_format_is_saved_and_read_by_a_second_controller`.
-  - `tests/e2e/ui/settings-display.test.js`:
-    `ui_dsp_005_a_saved_24_hour_setting_shows_every_time_without_am_or_pm` (map labels, picker rows,
-    hour axis, hover time, marker description, "Updated" time, working-hours lists and an imported
-    file's time).
-  - Changed: the existing tests of the three formatters and of `placePin` pass `12h`, because
-    DSP-002 changed; their expected text does not change.
-- **Build:** DEC-040 without the choice in Settings. `TimeFormat` is a frozen object of
-  `domain/format.js`; `formatTime`, `formatMinutes`, `formatClock` and `placePin` take the format as
-  a required last argument. The settings hold `timeFormat` (a record without it reads as `12h`;
-  another value refuses the record); `withTimeFormat` and the action `setTimeFormat` work as the
-  theme's do. Every view passes the saved format, and the list of imported files redraws when it
-  changes. `views/settings.js` only passes the format to its working-hours lists; M62 moves them.
-  No release note in this milestone: `data/release-note.js` does not exist yet, and M63 creates it
-  with approved text that names this feature.
-- **Gate:** the browser tests pass in the four browsers; the report names the existing tests changed.
 
 ### M62 — Time format setting
 

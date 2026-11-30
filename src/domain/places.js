@@ -363,17 +363,19 @@ function coordinatesOf(place) {
 /**
  * @param {Place} place
  * @param {number} instant UTC milliseconds.
+ * @param {import("./format.js").TimeFormatValue} timeFormat
  * @returns {PlacePin} The position of the place on the map (its city, or its zone's reference city
- *   for a custom place), and its local time and date (MAP-001, MAP-002, CLK-001).
+ *   for a custom place), and its local time, in the format, and date (MAP-001, MAP-002, CLK-001,
+ *   DSP-005).
  * @throws {RangeError} When the place's city or zone is not in its table.
  */
-export function placePin(place, instant) {
+export function placePin(place, instant, timeFormat) {
   const { latitude, longitude } = coordinatesOf(place);
   const local = localDateTime(instant, place.zone);
   return {
     left: ((longitude + 180) / 360) * 100,
     top: ((90 - latitude) / 180) * 100,
-    time: formatTime(local),
+    time: formatTime(local, timeFormat),
     date: formatDate(local),
   };
 }
