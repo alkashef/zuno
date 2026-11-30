@@ -9,7 +9,6 @@ history is the record. Template: `docs/workflow.md`.
 
 | Milestone                       | Description                                           | Model  | Effort | Status   |
 | ------------------------------- | ----------------------------------------------------- | ------ | ------ | -------- |
-| **M62** Time format setting | A 12-hour or 24-hour choice in Settings that the whole page follows at once | sonnet | medium | open |
 | **M63** Release notice: logic | The release note is built into the page; the controller shows it until it is closed and remembers that | sonnet | medium | open |
 | **M64** Release notice: the line | The line above the header with the summary, the list of changes and a close button | sonnet | high | open |
 
@@ -18,29 +17,6 @@ history is the record. Template: `docs/workflow.md`.
 Every Gate below also requires: `npm test`, `npm run typecheck`, `npm run lint`,
 `npm run lint:css` and `npm run format:check` pass, and docs the change made inaccurate are updated
 (`docs/design.md` rows of the modules changed, `README.md`).
-
-### M62 — Time format setting
-
-- **Refs:** SET-020, DSP-002, DSP-005, SET-004, SET-005, EX-041, DEC-040.
-- **Owner:** new `src/views/settings-time.js` (view layer: the working-hours lists and the
-  time-format choice), `src/views/settings.js` (hands the lists over), `#settings-panel-template` in
-  `src/index.html` (the fieldset in the Display card), `src/settings.css`, `src/main.js` (passes the
-  factory).
-- **Tests first:** `tests/e2e/ui/settings-display.test.js`:
-  `ui_set_020_the_time_format_choice_starts_at_12_hour_ex_041`,
-  `ui_set_020_choosing_24_hour_changes_every_time_without_a_reload_ex_041`,
-  `ui_set_020_the_choice_stays_after_a_reload_and_12_hour_returns_ex_041`,
-  `ui_set_005_the_working_hours_lists_keep_their_times_when_the_format_changes`,
-  `ui_set_020_the_choice_works_from_the_keyboard`.
-- **Build:** DEC-040. Move the working-hours lists from `views/settings.js` to
-  `views/settings-time.js`, which also owns a fieldset "Time format" above Theme, with the radio
-  buttons "12-hour" and "24-hour" and the hint of the canvas board `Proposal-Settings-Time`. It
-  dispatches `setWorkingHours` and `setTimeFormat` and, on a new format, renames the options of the
-  lists and keeps the chosen times. The README's "What it does" names the choice. No release note in
-  this milestone: M63 creates it.
-- **Gate:** `views/settings.js` is shorter than before; the existing working-hours tests pass
-  unchanged; the browser tests pass in the four browsers, and the new choice is readable in the light
-  and the dark theme.
 
 ### M63 — Release notice: logic
 

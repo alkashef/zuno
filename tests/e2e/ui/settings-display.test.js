@@ -464,3 +464,67 @@ test("ui_dsp_002_a_record_without_a_time_format_shows_12_hour_times", async () =
   assert.deepEqual(await page.locator('[data-role="pin-time"]').allTextContents(), ["12:25 PM"]);
   assert.match((await page.locator('[data-role="updated"]').textContent()) ?? "", /9:25 AM/);
 });
+
+/**
+ * @param {Page} page
+ * @param {string} name "12-hour" or "24-hour".
+ * @returns {ReturnType<Page["getByRole"]>} That radio button of the time format.
+ */
+function formatRadio(page, name) {
+  return page.getByRole("radio", { name, exact: true });
+}
+
+test("ui_set_020_the_time_format_choice_starts_at_12_hour_ex_041", async () => {
+  const { page } = await openPage(browser, built.url, { saved: savedPlaces(["tokyo", "cairo"]) });
+  await openSettings(page);
+  assert.ok(await formatRadio(page, "12-hour").isChecked());
+  assert.ok(!(await formatRadio(page, "24-hour").isChecked()));
+  assert.equal(await page.getByRole("group", { name: "Time format" }).count(), 1);
+});
+
+test("ui_set_020_choosing_24_hour_changes_every_time_without_a_reload_ex_041", async () => {
+  const { page } = await openPage(browser, built.url, { saved: savedPlaces(["tokyo", "cairo"]) });
+  await openSettings(page);
+  await formatRadio(page, "24-hour").check();
+  assert.equal((await storedSettings(page)).timeFormat, "24h");
+  const times = await page.locator('[data-role="pin-time"]').allTextContents();
+  assert.ok(times.length > 0 && times.every((time) => /^\d\d:\d\d$/.test(time)), times.join());
+  assert.match((await page.locator('[data-role="updated"]').textContent()) ?? "", /09:25/);
+  assert.doesNotMatch(await pageText(page), /\b[AP]M\b/);
+});
+
+test("ui_set_020_the_choice_stays_after_a_reload_and_12_hour_returns_ex_041", async () => {
+  const { page } = await openPage(browser, built.url, { saved: savedPlaces(["tokyo"]) });
+  await openSettings(page);
+  await formatRadio(page, "24-hour").check();
+  await page.reload();
+  await openSettings(page);
+  assert.ok(await formatRadio(page, "24-hour").isChecked());
+  await formatRadio(page, "12-hour").check();
+  assert.equal((await storedSettings(page)).timeFormat, "12h");
+  assert.match((await page.locator('[data-role="updated"]').textContent()) ?? "", /9:25 AM/);
+});
+
+test("ui_set_005_the_working_hours_lists_keep_their_times_when_the_format_changes", async () => {
+  const { page } = await openPage(browser, built.url, { saved: savedPlaces(["tokyo"]) });
+  await openSettings(page);
+  const start = page.getByRole("combobox", { name: "Start", exact: true });
+  const end = page.getByRole("combobox", { name: "End", exact: true });
+  await end.selectOption({ label: "6:00 PM" });
+  await formatRadio(page, "24-hour").check();
+  assert.equal(await start.locator("option:checked").textContent(), "09:00");
+  assert.equal(await end.locator("option:checked").textContent(), "18:00");
+  assert.equal(await end.inputValue(), "1080");
+  await formatRadio(page, "12-hour").check();
+  assert.equal(await end.locator("option:checked").textContent(), "6:00 PM");
+  assert.equal((await storedSettings(page)).workEndMinutes, 1080);
+});
+
+test("ui_set_020_the_choice_works_from_the_keyboard", async () => {
+  const { page } = await openPage(browser, built.url, { saved: savedPlaces(["tokyo"]) });
+  await openSettings(page);
+  await formatRadio(page, "12-hour").focus();
+  await page.keyboard.press("ArrowRight");
+  assert.ok(await formatRadio(page, "24-hour").isChecked());
+  assert.equal((await storedSettings(page)).timeFormat, "24h");
+});

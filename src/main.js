@@ -46,6 +46,7 @@ import { createImportDialog } from "./views/import-dialog.js";
 import { createHolidaysSection } from "./views/settings-holidays.js";
 import { createPlaceList } from "./views/settings-places.js";
 import { setUpSettingsTabs } from "./views/settings-tabs.js";
+import { setUpTime } from "./views/settings-time.js";
 import { createSettingsPanel } from "./views/settings.js";
 import { createTheme } from "./views/theme.js";
 
@@ -148,6 +149,7 @@ const views = [
     hoursStepMinutes: config.workingHoursStepMinutes,
     dispatch: controller.dispatch,
     lookup,
+    setUpTime,
     setUpTabs: setUpSettingsTabs,
     makeList: (list) => createPlaceList(document, list, { dispatch: controller.dispatch, lookup }),
     makeHolidays: (section) =>

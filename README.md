@@ -35,7 +35,7 @@ name (a person's, if you like), a time zone and a country or territory. You can 
 days of any place (the default is its country's weekend), and the Holidays form offers the country of
 each custom place. The
 settings cover the whole page and have three tabs: General (the working hours, the display
-switches and the theme: Light, Dark, or Auto, which follows your system), Places (add a place and
+switches, the time format (12-hour or 24-hour, which every time on the page follows) and the theme: Light, Dark, or Auto, which follows your system), Places (add a place and
 the list of places) and Holidays and vacations. The Close button or Escape closes them. Point at a holiday or vacation day in the month grid (or move the focus to it) and a card
 beside the place's name shows its name and dates. Right-click any day to open a menu: "Add public holiday…"
 asks for a name and adds the holiday, with the date you clicked, for that place's country; on a holiday day the

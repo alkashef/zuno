@@ -2,13 +2,13 @@
 /**
  * @module views/settings
  * Owns the settings page, a layer over the whole window (a template in index.html): opens and closes
- * it with `settingsOpen`, the working-hours lists, the display switches, the theme, the add form of
+ * it with `settingsOpen`, the display switches, the theme, the add form of
  * the cities of the list, the close button, Escape and the focus return (SET-001, SET-002, SET-004,
  * SET-005, SET-010 to SET-013, SET-019). It does not draw the list of places, the Holidays tab, the
  * form of a custom place or the tabs (views/settings-*.js, which main.js passes in), and saves
  * nothing (the controller does).
  */
-import { formatMinutes, TimeFormat } from "../domain/format.js";
+import { TimeFormat } from "../domain/format.js";
 
 /** @typedef {import("./settings-places.js").Lookup} Lookup */
 /** @typedef {import("./settings-places.js").PlaceListView} PlaceListView */
@@ -44,6 +44,8 @@ import { formatMinutes, TimeFormat } from "../domain/format.js";
  * @property {{ start: number, end: number }} defaultHours Working hours (minutes after midnight)
  *   shown when none are saved (SET-005; main.js passes them from config).
  * @property {number} hoursStepMinutes Minutes between two choices of the working-hours lists.
+ * @property {(panel: HTMLElement, saved: PanelSettings, deps: { hoursStepMinutes: number, dispatch: (action: Action) => Promise<void> }) => void} setUpTime
+ *   Lists the working hours and wires the time format (views/settings-time.js).
  * @property {(action: Action) => Promise<void>} dispatch The controller's `dispatch`.
  * @property {Lookup} lookup
  * @property {(layer: HTMLElement) => void} setUpTabs Starts the tabs (views/settings-tabs.js).
@@ -105,52 +107,6 @@ function submitAdd(ctx, panel) {
 }
 
 /**
- * @param {number} step Minutes between two choices.
- * @param {number} saved The saved time, listed even when it falls between two steps.
- * @returns {number[]} The times of day to list, in minutes after midnight, in order.
- */
-function hourChoices(step, saved) {
-  const count = Math.ceil((24 * 60) / step);
-  const steps = Array.from({ length: count }, (_, index) => index * step);
-  return steps.includes(saved) ? steps : [...steps, saved].sort((a, b) => a - b);
-}
-
-/**
- * @param {PanelContext} ctx
- * @param {HTMLElement} panel
- * @returns {void} Sets the working hours when the start is before the end; otherwise marks the
- *   end time as invalid and changes nothing (SET-005).
- */
-function submitHours(ctx, panel) {
-  const start = Number(/** @type {HTMLSelectElement} */ (part(panel, "work-start")).value);
-  const end = Number(/** @type {HTMLSelectElement} */ (part(panel, "work-end")).value);
-  part(panel, "work-end").setAttribute("aria-invalid", String(start >= end));
-  if (start < end) void ctx.deps.dispatch({ type: "setWorkingHours", start, end });
-}
-
-/**
- * @param {PanelContext} ctx
- * @param {HTMLElement} panel
- * @param {{ workStartMinutes: number, workEndMinutes: number, timeFormat: import("../domain/format.js").TimeFormatValue }} hours
- * @returns {void} Lists the times of day, shows the working hours and wires the two lists (SET-005).
- */
-function setUpHours(ctx, panel, hours) {
-  const { timeFormat } = hours;
-  const fields = /** @type {const} */ ([
-    ["work-start", hours.workStartMinutes],
-    ["work-end", hours.workEndMinutes],
-  ]);
-  for (const [role, saved] of fields) {
-    const select = /** @type {HTMLSelectElement} */ (part(panel, role));
-    for (const minutes of hourChoices(ctx.deps.hoursStepMinutes, saved)) {
-      select.append(new Option(formatMinutes(minutes, timeFormat), String(minutes)));
-    }
-    select.value = String(saved);
-    select.addEventListener("change", () => submitHours(ctx, panel));
-  }
-}
-
-/**
  * @param {PanelContext} ctx
  * @param {HTMLElement} panel
  * @param {{ showCountry: boolean, showHijri: boolean }} shown
@@ -202,7 +158,7 @@ function setUpDisplay(ctx, panel, view) {
     theme: "auto",
     timeFormat: TimeFormat.twelveHour,
   };
-  setUpHours(ctx, panel, saved);
+  ctx.deps.setUpTime(panel, saved, ctx.deps);
   setUpSwitches(ctx, panel, saved);
   setUpTheme(ctx, panel, saved.theme);
 }
